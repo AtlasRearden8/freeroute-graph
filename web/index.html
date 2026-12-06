@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FreeRoute Graph</title>
+    <meta name="description" content="Free AI API offers as a graph, queried with Cypher by Relate running in your browser. Every fact links to its official source." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='8' cy='16' r='5' fill='%232f7d6d'/%3E%3Ccircle cx='24' cy='8' r='5' fill='%23c46a2b'/%3E%3Ccircle cx='24' cy='24' r='5' fill='%232f7d6d'/%3E%3Cpath d='M8 16L24 8M8 16L24 24' stroke='%23555' stroke-width='2'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <h1>FreeRoute Graph</h1>
+        <p class="lede">Free AI API offers as a graph: providers, models, offers, limits and signup requirements. Every answer is a Cypher query that <strong>Relate</strong>, Neo4j's embedded graph database, runs right here in your browser. No server, no account.</p>
+        <p id="status" class="status" role="status">Starting Relate (WebAssembly)…</p>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section aria-labelledby="ask-h" class="card">
+        <h2 id="ask-h">Ask the graph</h2>
+        <div id="presets" class="presets" role="toolbar" aria-label="Questions"></div>
+
+        <div class="inputs">
+          <label data-input="model">Model <select id="model"></select></label>
+          <label data-input="capability" hidden>Task <select id="capability"></select></label>
+          <label data-input="offer" hidden>Offer <select id="offer"></select></label>
+          <label data-input="today" hidden>Treat today as <input id="today" type="date" /></label>
+          <fieldset data-input="need" hidden><legend>I need</legend><div id="need" class="needs"></div></fieldset>
+        </div>
+
+        <p id="question" class="question"></p>
+        <div id="results" class="results"></div>
+        <p class="meta"><span id="timing"></span></p>
+
+        <details class="cypher-box">
+          <summary>See the Cypher · <code id="cypher-file"></code></summary>
+          <pre><code id="cypher"></code></pre>
+          <p class="meta" id="params"></p>
+        </details>
+      </section>
+
+      <section aria-labelledby="graph-h" class="card">
+        <h2 id="graph-h">Graph view <span id="graph-title" class="graph-title"></span></h2>
+        <p class="hint">Capabilities, models, offers, then providers, requirements and limits. Orange means money is needed. Click a model or offer to follow it.</p>
+        <div class="graph-scroll"><svg id="graph" role="img" aria-label="Neighbourhood graph"></svg></div>
+      </section>
+
+      <section aria-labelledby="own-h" class="card">
+        <h2 id="own-h">Write your own Cypher</h2>
+        <p class="hint">The whole graph is loaded in Relate in this tab. Try <code>MATCH (o:Offer)-[:HAS_LIMIT]-&gt;(l:Limit) RETURN o.name, l.kind, l.value, l.unit</code>.</p>
+        <textarea id="custom" rows="5" spellcheck="false">MATCH (p:Provider)<-[:FROM]-(o:Offer)
+RETURN p.name AS provider, o.name AS offer, o.kind AS kind, o.status AS status, o.source_url AS source
+ORDER BY provider</textarea>
+        <button id="run-custom" type="button" class="run">Run (Ctrl+Enter)</button>
+        <div id="custom-results" class="results"></div>
+      </section>
+
+      <footer class="foot">
+        <p>Facts were read from each provider's official pages on the date shown in every row; free tiers change often, so check the source before you rely on one. Data: <code>data/seed.cypher</code> · sources: <code>data/sources.md</code> · store: <code>data/freeroute.rl</code>. Apache-2.0.</p>
+      </footer>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
