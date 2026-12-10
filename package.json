@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "build:store": "node scripts/build-store.mjs",
     "queries": "node scripts/run-queries.mjs",
+    "cypher": "node scripts/cypher.mjs",
     "test": "node scripts/test.mjs",
     "typecheck": "tsc"
   },
