@@ -8,6 +8,8 @@ const MODEL_COLUMNS = new Set(['model', 'fallback']);
 export interface TableHandlers {
   onOffer(name: string): void;
   onModel(name: string): void;
+  onCapability?(name: string): void;
+  onRequirement?(kind: string): void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -190,15 +192,101 @@ export function renderGraph(
     const title = document.createElementNS(NS, 'title');
     title.textContent = `${n.label}: ${n.name}`;
     g.append(r, t, title);
-    if (n.label === 'Offer' || n.label === 'Model') {
+    const actions: Record<string, ((name: string) => void) | undefined> = {
+      Offer: h.onOffer,
+      Model: h.onModel,
+      Capability: h.onCapability,
+      Requirement: h.onRequirement,
+    };
+    const act = actions[n.label];
+    const tips: Record<string, string> = {
+      Offer: 'Show this offer and every fact behind it',
+      Model: 'Show the free routes for this model',
+      Capability: 'Find free models for this task',
+      Requirement: 'List the offers that ask for this',
+    };
+    if (act) {
+      g.classList.add('g-click');
       g.setAttribute('tabindex', '0');
       g.setAttribute('role', 'button');
-      const go = () => (n.label === 'Offer' ? h.onOffer(n.name) : h.onModel(n.name));
+      g.setAttribute('aria-label', `${n.label} ${n.name}. ${tips[n.label]}`);
+      title.textContent = `${n.label}: ${n.name}. ${tips[n.label]}`;
+      const go = () => act.call(h, n.name);
       g.addEventListener('click', go);
       g.addEventListener('keydown', (ev) => {
-        if ((ev as KeyboardEvent).key === 'Enter') go();
+        const k = (ev as KeyboardEvent).key;
+        if (k === 'Enter' || k === ' ') { ev.preventDefault(); go(); }
       });
     }
     nodeLayer.append(g);
+  }
+}
+
+// ---------- Hero: the catch, one offer per card ----------
+
+export interface Route {
+  provider: string;
+  offer: string;
+  status: string;
+  link: string | null;
+  source: string;
+  checked: string;
+  notes: string | null;
+  asks: string[];
+  pays: string[];
+  limits: string[];
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function day(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : iso;
+}
+function limitText(s: string): string {
+  return s.replace(/^(\d{4,})(?=\s)/, (n) => Number(n).toLocaleString('en-US'));
+}
+
+export function renderRoutes(target: HTMLElement, rows: Route[], model: string, h: TableHandlers): void {
+  target.replaceChildren();
+  if (rows.length === 0) {
+    target.append(el('li', 'empty', `No offer in the graph covers ${model} yet.`));
+    return;
+  }
+  for (const r of rows) {
+    const ended = r.status !== 'active';
+    const pays = !ended && r.pays.length > 0;
+    const li = el('li', `route${pays ? ' pay' : ''}${ended ? ' ended' : ''}`);
+
+    const top = el('div', 'route-top');
+    const titles = el('div');
+    const name = el('h3', 'route-name');
+    const btn = el('button', 'route-link', r.offer);
+    btn.type = 'button';
+    btn.title = 'Show this offer in the graph';
+    btn.addEventListener('click', () => h.onOffer(r.offer));
+    name.append(btn);
+    titles.append(name, el('span', 'route-provider', r.provider));
+    const verdict = ended ? 'Ended' : pays ? 'Needs payment' : 'No payment listed';
+    top.append(titles, el('span', `verdict${pays ? ' pay' : ''}${ended ? ' ended' : ''}`, verdict));
+    li.append(top);
+
+    const fine = el('ul', 'fine');
+    fine.setAttribute('aria-label', 'Fine print');
+    for (const p of r.pays) fine.append(el('li', 'money', p));
+    for (const a of r.asks.filter((a) => !r.pays.includes(a))) fine.append(el('li', '', a));
+    for (const l of r.limits) fine.append(el('li', /USD/.test(l) ? 'money' : '', limitText(l)));
+    if (r.limits.length === 0 && !ended) fine.append(el('li', 'unknown', 'No limits published on the page read'));
+    li.append(fine);
+
+    if (r.notes) li.append(el('p', 'note', r.notes));
+
+    const src = el('p', 'route-src');
+    const a = el('a', '', new URL(r.source).hostname.replace(/^www\./, ''));
+    a.href = r.source;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    src.append('Source: ', a, `, checked ${day(r.checked)}`);
+    li.append(src);
+    target.append(li);
   }
 }

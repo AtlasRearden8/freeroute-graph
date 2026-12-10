@@ -5,7 +5,7 @@
 // 4. fails if any query errors or if the store and the WASM graph disagree.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { splitStatements, paramsFor } from '../lib/cypher.mjs';
 import { DEMO_PARAMS } from '../lib/params.mjs';
@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { Database } = require('@relate/relate');
 const wasmDir = path.join(root, 'node_modules', '@relate', 'relate-wasm');
-const { default: init, RelateDb } = await import(path.join(wasmDir, 'relate.js'));
+const { default: init, RelateDb } = await import(pathToFileURL(path.join(wasmDir, 'relate.js')).href);
 
 let failures = 0;
 const fail = (msg) => { failures++; console.error('FAIL', msg); };
@@ -68,6 +68,7 @@ const pick = (n) => gq.split(`export const ${n} = \``)[1].split('`;')[0];
 both('graph view: model', pick('MODEL_NEIGHBOURHOOD'), { name: DEMO_PARAMS.model });
 both('graph view: offer', pick('OFFER_NEIGHBOURHOOD'), { name: DEMO_PARAMS.offer });
 both('graph view: pay offers', pick('PAY_OFFERS'), {});
+both('hero: routes for a model', pick('MODEL_ROUTES'), { name: DEMO_PARAMS.model });
 
 // Data honesty checks
 const unsourced = native.query("MATCH (o:Offer) WHERE o.source_url IS NULL OR o.verified_on IS NULL RETURN o.name AS n").rows;

@@ -13,7 +13,7 @@ This statement covers the Relate capabilities, third-party tools and AI tools th
 
 ## Third-party tools
 
-All code is new, written for this hackathon from 2026-12-01. Open-source packages used: Relate (`@relate/relate`, `@relate/relate-wasm`, Apache-2.0), TypeScript and Vite.
+All code is new, written for this hackathon from 2026-12-01. Open-source packages used: Relate (`@relate/relate`, `@relate/relate-wasm`, Apache-2.0), TypeScript and Vite. Fonts: Bluu Next by Jean-Baptiste Morizot, Velvetyne (SIL Open Font License, licence in `web/src/fonts/OFL-BluuNext.txt`) and Hanken Grotesk (SIL Open Font License, from the Fontsource npm package).
 
 - Node.js to build and test the store; TypeScript and Vite for the web page.
 - GitHub Actions and GitHub Pages for free hosting.

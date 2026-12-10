@@ -18,7 +18,7 @@ No account, API key or paid service is needed anywhere.
 
 Students, solo founders and hobbyists on a $0 budget want to call an AI model without handing over a card. The free offers exist, but the catch (a card on file, a daily cap, prepaid credits, a programme that quietly ended) is spread across dozens of provider pages. FreeRoute Graph answers "where can I run this model without paying, and what's the catch?" in one place, and shows the page behind every answer.
 
-<!-- Screenshot: add docs/screenshot.png after recording the demo -->
+![FreeRoute Graph: pick a model and see every free offer for it, with its catch (card, caps, credits), the source page and the check date. Below, the graph of how the model connects.](docs/screenshot.png)
 
 ## Run it (one command)
 
