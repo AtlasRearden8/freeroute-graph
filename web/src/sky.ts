@@ -1,5 +1,6 @@
 // The hero background: every node and relationship in the Relate graph, laid out with a small
-// force simulation and left to drift. The chosen model's neighbourhood lights up, with names.
+// force simulation and left to drift. The chosen model's neighbourhood lights up, with names,
+// and sparks run outward along its relationships (pink where money is needed).
 
 export interface SkyEdge { al: string; a: string; t: string; bl: string; b: string }
 
@@ -8,6 +9,12 @@ interface Node { key: string; label: string; name: string; x: number; y: number;
 
 const RADIUS: Record<string, number> = { Provider: 5.5, Offer: 4.2, Model: 3.6, Capability: 4.6, Requirement: 3.4, Limit: 2.2 };
 const PINK = '255,63,164', VIOLET = '176,107,255', TEXT = '247,239,244';
+const MAX_PULSES = 70;
+
+/** A spark of light running along one relationship. */
+interface Pulse { from: Node; to: Node; t0: number; dur: number; pay: boolean; lit: boolean }
+/** A lit relationship, oriented away from the chosen model, with the time of its next spark. */
+interface Route { from: Node; to: Node; pay: boolean; next: number }
 
 export class Sky {
   private nodes: Node[] = [];
@@ -24,6 +31,10 @@ export class Sky {
   private still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private moving = false;
   private last = 0;
+  private focus: Node | undefined;
+  private routes: Route[] = [];
+  private pulses: Pulse[] = [];
+  private nextAmbient = 0;
 
   constructor(private canvas: HTMLCanvasElement, rows: SkyEdge[], payOffers: Set<string>) {
     this.ctx = canvas.getContext('2d')!;
@@ -107,6 +118,23 @@ export class Sky {
     }
     this.lit = lit;
     this.litAt = performance.now();
+    this.focus = m;
+    // Depth from the model: tasks, offers and providers are 1 hop; an offer's provider and requirements 2.
+    const depth = new Map<Node, number>();
+    if (m) {
+      depth.set(m, 0);
+      for (const [a, b] of this.edges) { if (a === m && lit.has(b)) depth.set(b, 1); if (b === m && lit.has(a)) depth.set(a, 1); }
+      for (const n of lit) if (!depth.has(n)) depth.set(n, 2);
+    }
+    // Sparks run outward from the model, one ring of hops after another.
+    this.routes = [];
+    this.pulses = this.pulses.filter((p) => !p.lit);
+    for (const [a, b] of this.edges) {
+      if (!lit.has(a) || !lit.has(b)) continue;
+      const da = depth.get(a)!, db = depth.get(b)!;
+      const [from, to] = db < da ? [b, a] : [a, b];
+      this.routes.push({ from, to, pay: a.pay || b.pay, next: this.litAt + 120 + (Math.max(da, db) - 1) * 420 + Math.random() * 140 });
+    }
     // Lit nodes line up in columns: tasks, the model, its offers, then providers and requirements.
     const col = (n: Node) => (n.label === 'Capability' ? 0 : n.label === 'Model' ? 1 : n.label === 'Offer' ? 2 : 3);
     const X = [-0.72, -0.26, 0.16, 0.8];
@@ -159,6 +187,7 @@ export class Sky {
       c.lineWidth = on ? 1.3 : 1;
       c.beginPath(); c.moveTo(pa.x, pa.y); c.lineTo(pb.x, pb.y); c.stroke();
     }
+    if (!this.still) this.drawPulses(P, t);
     for (const n of this.nodes) {
       const p = P.get(n)!;
       const on = this.lit.has(n);
@@ -187,6 +216,59 @@ export class Sky {
         c.font = '500 13px "Hanken Grotesk", system-ui, sans-serif';
       }
     }
+  }
+
+  /** Sparks along lit routes, a few faint ones elsewhere, and a ring when a model is picked. */
+  private drawPulses(P: Map<Node, { x: number; y: number }>, t: number) {
+    const c = this.ctx;
+    for (const r of this.routes) {
+      if (t < r.next || this.pulses.length >= MAX_PULSES) continue;
+      this.pulses.push({ from: r.from, to: r.to, t0: t, dur: 900 + Math.random() * 500, pay: r.pay, lit: true });
+      r.next = t + 1800 + Math.random() * 2600;
+    }
+    if (t >= this.nextAmbient && this.pulses.length < MAX_PULSES && this.edges.length) {
+      const [a, b] = this.edges[Math.floor(Math.random() * this.edges.length)];
+      if (!(this.lit.has(a) && this.lit.has(b))) {
+        const fwd = Math.random() < 0.5;
+        this.pulses.push({ from: fwd ? a : b, to: fwd ? b : a, t0: t, dur: 1500 + Math.random() * 900, pay: a.pay || b.pay, lit: false });
+      }
+      this.nextAmbient = t + 280 + Math.random() * 420;
+    }
+
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'round';
+    this.pulses = this.pulses.filter((p) => {
+      const u = (t - p.t0) / p.dur;
+      if (u >= 1) return false;
+      if (u < 0) return true;
+      const a = P.get(p.from)!, b = P.get(p.to)!;
+      const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+      const s = Math.max(0, e - 0.18);
+      const hx = a.x + (b.x - a.x) * e, hy = a.y + (b.y - a.y) * e;
+      const tx = a.x + (b.x - a.x) * s, ty = a.y + (b.y - a.y) * s;
+      const rgb = p.pay ? PINK : TEXT;
+      const alpha = (p.lit ? 1 : 0.4) * Math.sin(Math.PI * u) ** 0.5;
+      const g = c.createLinearGradient(tx, ty, hx, hy);
+      g.addColorStop(0, `rgba(${rgb},0)`);
+      g.addColorStop(1, `rgba(${rgb},${0.75 * alpha})`);
+      c.strokeStyle = g;
+      c.lineWidth = p.lit ? 2 : 1.2;
+      c.beginPath(); c.moveTo(tx, ty); c.lineTo(hx, hy); c.stroke();
+      c.fillStyle = `rgba(${rgb},${0.16 * alpha})`;
+      c.beginPath(); c.arc(hx, hy, p.lit ? 7 : 4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = `rgba(${rgb},${alpha})`;
+      c.beginPath(); c.arc(hx, hy, p.lit ? 1.9 : 1.2, 0, Math.PI * 2); c.fill();
+      return true;
+    });
+    const since = t - this.litAt;
+    if (this.focus && since < 900) {
+      const p = P.get(this.focus)!, k = since / 900;
+      c.strokeStyle = `rgba(${TEXT},${0.5 * (1 - k)})`;
+      c.lineWidth = 1.5;
+      c.beginPath(); c.arc(p.x, p.y, 6 + 46 * (1 - (1 - k) ** 3), 0, Math.PI * 2); c.stroke();
+    }
+    c.restore();
   }
 
   private loop() {
