@@ -44,12 +44,18 @@ function showInputs(p: Preset) {
 }
 
 // Size the headline's model picker to the chosen name, not the longest option.
-const measure = document.createElement('canvas').getContext('2d')!;
+// Measure with a hidden span in the select's exact font (italic, letter-spacing included).
+const measure = document.createElement('span');
+measure.setAttribute('aria-hidden', 'true');
+measure.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0';
+document.body.append(measure);
 function fitSelect(sel: HTMLSelectElement, text: string) {
   const cs = getComputedStyle(sel);
-  measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  measure.style.font = cs.font;
+  measure.style.letterSpacing = cs.letterSpacing;
+  measure.textContent = text;
   const pad = parseFloat(cs.paddingRight) + parseFloat(cs.paddingLeft);
-  sel.style.width = `${Math.ceil(measure.measureText(text).width + pad + 4)}px`;
+  sel.style.width = `${Math.ceil(measure.getBoundingClientRect().width + pad + 2)}px`;
 }
 window.addEventListener('resize', () => fitSelect($<HTMLSelectElement>('#hero-model'), state.model));
 document.fonts?.ready.then(() => fitSelect($<HTMLSelectElement>('#hero-model'), state.model));
