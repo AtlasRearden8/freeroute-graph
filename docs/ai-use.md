@@ -25,4 +25,8 @@ All code is new, written for this hackathon from 2026-12-01. Open-source package
 - The seed data came from official provider pages. Claude read each page (fetched on 2026-12-01) and reported what it said; every offer stores the page it came from and the date it was read. Gaps are listed in `data/sources.md` instead of filled in.
 - No AI model is called at runtime. The app makes no network calls besides loading its own files.
 
-<!-- Before submitting, add anything else you used, e.g. help recording or editing the demo video. -->
+## Demo video
+
+- **Footage**: screen recordings of the live site, captured with Playwright driving Chrome, and title cards I designed in HTML with the same Bluu Next and Hanken Grotesk fonts. Cut and mixed with ffmpeg. Claude wrote the recording and editing scripts.
+- **Narration**: my own voice, generated with an ElevenLabs Professional Voice Clone trained on my own recordings. The script was written with Claude.
+- No music, stock footage or third-party graphics.
